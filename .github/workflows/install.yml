@@ -29,7 +29,8 @@ jobs:
           scoop install --no-update-scoop padkit
           padkit --help
           if (-not (Get-Process padkit -ErrorAction SilentlyContinue)) {
-            Start-Process "$env:SCOOP\apps\padkit\current\padkit.exe" 'agent' -NoNewWindow
+            $version = (Get-Content "$env:SCOOP\buckets\padkit\bucket\padkit.json" -Raw | ConvertFrom-Json).version
+            Start-Process "$env:SCOOP\apps\padkit\$version\padkit.exe" 'agent' -NoNewWindow
             Start-Sleep 2
           }
           padkit verify
