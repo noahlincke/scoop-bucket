@@ -20,6 +20,9 @@ jobs:
         shell: pwsh
         run: |
           $env:SCOOP = "$PWD\scoop"
+          foreach ($folder in 'shims','buckets','cache','persist') {
+            New-Item -Type Directory -Path "$env:SCOOP\$folder" -Force | Out-Null
+          }
           $env:PATH = "$env:SCOOP\apps\scoop\current\bin;$env:SCOOP\shims;$env:PATH"
           scoop bucket add padkit https://github.com/noahlincke/scoop-bucket
           if ((git -C "$env:SCOOP\buckets\padkit" rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Bucket revision mismatch' }
