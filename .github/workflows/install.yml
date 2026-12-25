@@ -1,0 +1,36 @@
+name: Test padkit bucket
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ScoopInstaller/Scoop
+          ref: fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5
+          persist-credentials: false
+          path: scoop/apps/scoop/current
+      - name: Install from the public bucket, verify the agent and uninstall
+        shell: pwsh
+        run: |
+          $env:SCOOP = "$PWD\scoop"
+          $env:PATH = "$env:SCOOP\apps\scoop\current\bin;$env:SCOOP\shims;$env:PATH"
+          scoop bucket add padkit https://github.com/noahlincke/scoop-bucket
+          if ((git -C "$env:SCOOP\buckets\padkit" rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Bucket revision mismatch' }
+          scoop install --no-update-scoop padkit
+          padkit --help
+          if (-not (Get-Process padkit -ErrorAction SilentlyContinue)) {
+            Start-Process "$env:SCOOP\apps\padkit\current\padkit.exe" 'agent' -NoNewWindow
+            Start-Sleep 2
+          }
+          padkit verify
+          if ($LASTEXITCODE -ne 0) { throw 'Agent verification failed' }
+          scoop uninstall padkit
+          if (Test-Path "$env:SCOOP\apps\padkit\current") { throw 'App remains installed' }
+          if (Get-ScheduledTask -TaskName padkit -ErrorAction SilentlyContinue) { throw 'Startup task remains' }
